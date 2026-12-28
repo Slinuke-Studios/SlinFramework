@@ -1,6 +1,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local Remotes = ReplicatedStorage:WaitForChild("SlinRemotes")
 
 local RE_FullData = Remotes:WaitForChild("FullData")
 local RE_DeltaSync = Remotes:WaitForChild("DeltaSync")

@@ -2,11 +2,12 @@ local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local SlinServer = require(ServerScriptService.Slin.SlinServer)
+local SlinServer = require(ServerScriptService.Server.Slin.SlinServer)
 
 local DEFAULT_BOARD = "Cash"
 local DEFAULT_LIMIT = 10
 local MAX_LIMIT = 100
+local CACHE_SECONDS = 30
 local CROWN = utf8.char(0x1F451)
 
 local LeaderboardService = SlinServer.CreateService({
@@ -31,6 +32,7 @@ local LeaderboardService = SlinServer.CreateService({
 		},
 	},
 	_nameCache = {},
+	_topCache = {},
 })
 
 local BOARD_ALIASES = {
@@ -168,13 +170,21 @@ function LeaderboardService:GetTop(boardName, limit)
 
 	limit = clampLimit(limit)
 
+	-- Every client polls these boards, so share one DataStore read between them.
+	local cacheKey = normalizeBoardName(boardName) .. ":" .. limit
+	local cached = self._topCache[cacheKey]
+
+	if cached and os.clock() - cached.time < CACHE_SECONDS then
+		return cached.entries
+	end
+
 	local ok, pagesOrError = pcall(function()
 		return store:GetSortedAsync(false, limit)
 	end)
 
 	if not ok then
 		warn("[LeaderboardService] Failed to read", boardName, pagesOrError)
-		return {}
+		return cached and cached.entries or {}
 	end
 
 	local entries = {}
@@ -189,6 +199,8 @@ function LeaderboardService:GetTop(boardName, limit)
 			Score = entry.value,
 		})
 	end
+
+	self._topCache[cacheKey] = { time = os.clock(), entries = entries }
 
 	return entries
 end
