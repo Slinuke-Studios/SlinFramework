@@ -20,7 +20,7 @@ SlinLeaderboard_DuckDamage
 Create a LocalScript near your `TextLabel`, then use:
 
 ```lua
-local SlinClient = require(game.Players.LocalPlayer.PlayerScripts.Slin.SlinClient)
+local SlinClient = require(game.Players.LocalPlayer.PlayerScripts.Client.Slin.SlinClient)
 local LeaderboardController = SlinClient.WaitForController("LeaderboardController")
 
 local label = script.Parent
@@ -50,7 +50,7 @@ If your leaderboard parts are in Workspace, put the LocalScript in `StarterPlaye
 local Players = game:GetService("Players")
 
 local playerScripts = Players.LocalPlayer:WaitForChild("PlayerScripts")
-local SlinClient = require(playerScripts:WaitForChild("Slin"):WaitForChild("SlinClient"))
+local SlinClient = require(playerScripts:WaitForChild("Client"):WaitForChild("Slin"):WaitForChild("SlinClient"))
 local LeaderboardController = SlinClient.WaitForController("LeaderboardController")
 
 local boardModel = workspace:WaitForChild("Leaderboards")
@@ -83,7 +83,7 @@ LeaderboardController:BindTextLabel(DuckDamageLabel, {
 In a LocalScript after SlinClient starts:
 
 ```lua
-local SlinClient = require(game.Players.LocalPlayer.PlayerScripts.Slin.SlinClient)
+local SlinClient = require(game.Players.LocalPlayer.PlayerScripts.Client.Slin.SlinClient)
 local LeaderboardController = SlinClient.WaitForController("LeaderboardController")
 
 LeaderboardController:EnableChatTags({
@@ -96,8 +96,8 @@ LeaderboardController:EnableChatTags({
 Players in the top 100 will appear like:
 
 ```text
-[TOP 1] Slinuke: Hi!
-[TOP 27] JohnDoe: Hello!
+[#1 CASH] Slinuke: Hi!
+[#27 CASH] JohnDoe: Hello!
 ```
 
 ## Server Usage
@@ -113,7 +113,7 @@ the `Cash` leaderboard updates too.
 You can also manually update a board:
 
 ```lua
-local SlinServer = require(game.ServerScriptService.Slin.SlinServer)
+local SlinServer = require(game.ServerScriptService.Server.Slin.SlinServer)
 local LeaderboardService = SlinServer.GetService("LeaderboardService")
 
 LeaderboardService:UpdateScore(player, "Cash", 500)

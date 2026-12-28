@@ -52,7 +52,8 @@ function Signal:Fire(...)
 		return
 	end
 
-	for _, connection in ipairs(self._connections) do
+	-- Iterate a copy so callbacks that connect or fire again cannot disturb this loop.
+	for _, connection in ipairs(table.clone(self._connections)) do
 		if connection.Connected then
 			task.spawn(connection._callback, ...)
 		end

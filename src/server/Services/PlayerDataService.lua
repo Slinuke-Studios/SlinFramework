@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local MessagingService = game:GetService("MessagingService")
+local RunService = game:GetService("RunService")
 
 local GAMEPASS_IDS = {
 	DOP = 1941739887,
@@ -20,6 +21,8 @@ local DEFAULT_DATA = {
 	duck_damage = 1,
 	duck_multiplier = 1,
 	Rebirths = 0,
+	Level = 1,
+	XP = 0,
 
 	oxySeconds = 25,
 	swimSpeed = 16,
@@ -171,6 +174,12 @@ function PlayerDataService:SlinStart()
 			return
 		end
 
+		-- The player can leave while the load is still waiting on the DataStore.
+		if not player:IsDescendantOf(Players) then
+			Store:Release(player)
+			return
+		end
+
 		local banned = profile.Data.banned
 		if banned and banned.isBanned then
 			if banned.expiresAt ~= 0 and os.time() >= banned.expiresAt then
@@ -277,7 +286,7 @@ function PlayerDataService:CheckGamepass(player, gamepassKey)
 	return owns
 end
 
-function PlayerDataService.Client.CheckGamepass(player, gamepassKey)
+function PlayerDataService.Client:CheckGamepass(player, gamepassKey)
 	return PlayerDataService:CheckGamepass(player, gamepassKey)
 end
 
@@ -325,6 +334,11 @@ function PlayerDataService:Save(player)
 end
 
 function PlayerDataService.Client:DebugAddCash(player, amount)
+	-- Any client can call this remote, so it only works while testing in Studio.
+	if not RunService:IsStudio() then
+		return false
+	end
+
 	amount = tonumber(amount) or 100
 
 	local newCash = PlayerDataService:Add(player, "Cash", amount)
@@ -496,6 +510,19 @@ function PlayerDataService.Client:GetSpinStatus(player)
 	return PlayerDataService:GetSpinStatus(player)
 end
 
+-- Data that a rebirth must not wipe. Resetting these would drop purchases
+-- and let players redeem codes, daily rewards and spins again.
+local KEEP_ON_REBIRTH = {
+	Rebirths = true,
+	Level = true,
+	XP = true,
+	banned = true,
+	gamepasses = true,
+	redeemedCodes = true,
+	DailyReward = true,
+	spinData = true,
+}
+
 function PlayerDataService:Rebirth(player)
 	local profile = getProfile(player)
 	if not profile then
@@ -511,7 +538,7 @@ function PlayerDataService:Rebirth(player)
 	local newRebirths = currentRebirths + 1
 
 	for key, defaultValue in pairs(DEFAULT_DATA) do
-		if key ~= "Rebirths" then
+		if not KEEP_ON_REBIRTH[key] then
 			local valueToSet = defaultValue
 			if type(defaultValue) == "table" then
 				valueToSet = deepCopy(defaultValue)

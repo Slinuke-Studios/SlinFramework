@@ -13,8 +13,6 @@ local PlayerDataController = SlinClient.CreateController({
 })
 
 function PlayerDataController:SlinInit()
-	SlinReplicaController.Start()
-
 	SlinReplicaController.ReplicaCreated:Connect(function(token, data)
 		if token == "PlayerData" then
 			self._loadedData = data
@@ -28,11 +26,14 @@ function PlayerDataController:SlinInit()
 			self.Changed:Fire(path, newValue, oldValue)
 		end
 	end)
+
+	-- Start only after connecting, so the first replica cannot be missed.
+	SlinReplicaController.Start()
 end
 
 function PlayerDataController:WaitForData()
 	if self._loadedData then
-		return self._loadedData
+		return self:Get() -- current data, not the snapshot from join time
 	end
 	return self.Loaded:Wait()
 end

@@ -292,7 +292,7 @@ function LeaderboardController:EnableChatTags(options)
 
 		local properties = Instance.new("TextChatMessageProperties")
 		local color = rankColors[rank] or "#FFFFFF"
-		properties.PrefixText = string.format('<font color="%s">[#%d CASH]</font> %s', color, rank, message.PrefixText)
+		properties.PrefixText = string.format('<font color="%s">[#%d %s]</font> %s', color, rank, string.upper(board), message.PrefixText)
 
 
 		return properties

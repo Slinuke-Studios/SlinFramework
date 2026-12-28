@@ -41,7 +41,7 @@ src/
 ```lua
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local SlinServer = require(ServerScriptService.Slin.SlinServer)
+local SlinServer = require(ServerScriptService.Server.Slin.SlinServer)
 
 local CoinsService = SlinServer.CreateService({
 	Name = "CoinsService",

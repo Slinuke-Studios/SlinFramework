@@ -71,7 +71,7 @@ function SlinServer.Start()
 				warn(("[SlinServer] Missing client method %s.%s"):format(service.Name, methodName))
 				return nil
 			end
-			return method(player, ...)
+			return method(service.Client, player, ...)
 		end
 	end
 

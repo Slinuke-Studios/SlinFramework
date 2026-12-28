@@ -6,6 +6,26 @@ local TableUtil = require(ReplicatedStorage.Shared.Slin.TableUtil)
 local SlinProfileStore = {}
 SlinProfileStore.__index = SlinProfileStore
 
+local MAX_ATTEMPTS = 3
+
+local function retry(callback)
+	local ok, result
+
+	for attempt = 1, MAX_ATTEMPTS do
+		ok, result = pcall(callback)
+
+		if ok then
+			break
+		end
+
+		if attempt < MAX_ATTEMPTS then
+			task.wait(attempt)
+		end
+	end
+
+	return ok, result
+end
+
 function SlinProfileStore.New(storeName, template, options)
 	local self = setmetatable({}, SlinProfileStore)
 	options = options or {}
@@ -31,20 +51,21 @@ end
 
 function SlinProfileStore:LoadAsync(player)
 	local key = "Player_" .. player.UserId
-	local data
 	local isNew = false
 
-	local loaded, loadError = pcall(function()
-		data = self._store:GetAsync(key)
+	local loaded, data = retry(function()
+		return self._store:GetAsync(key)
 	end)
 
-	if not loaded or type(data) ~= "table" then
-		if not loaded then
-			warn("[SlinProfileStore:" .. self.Name .. "] Load failed for " .. key .. ":", loadError)
-		else
-			self:_log("No saved data for", key, "using template")
-		end
+	-- A failed load is not the same as a new player. Returning template data here
+	-- would later be saved over the player's real data.
+	if not loaded then
+		warn("[SlinProfileStore:" .. self.Name .. "] Load failed for " .. key .. ":", data)
+		return nil
+	end
 
+	if type(data) ~= "table" then
+		self:_log("No saved data for", key, "using template")
 		data = TableUtil.DeepCopy(self._template)
 		isNew = true
 	else
@@ -58,8 +79,9 @@ function SlinProfileStore:LoadAsync(player)
 		Key = key,
 		Player = player,
 		Data = data,
-		IsDirty = isNew == true and true or false,
+		IsDirty = isNew,
 		IsReleased = false,
+		_revision = 0,
 	}
 
 	function profile:Get(path)
@@ -69,6 +91,7 @@ function SlinProfileStore:LoadAsync(player)
 	function profile:Set(path, value)
 		local oldValue = TableUtil.SetPath(self.Data, path, value)
 		self.IsDirty = true
+		self._revision += 1
 
 		return oldValue
 	end
@@ -87,12 +110,14 @@ function SlinProfileStore:LoadAsync(player)
 			return true
 		end
 
-		local saved, saveError = pcall(function()
+		local revision = self._revision
+		local saved, saveError = retry(function()
 			owner._store:SetAsync(self.Key, self.Data)
 		end)
 
 		if saved then
-			self.IsDirty = false
+			-- Stay dirty if the data changed while SetAsync was yielding.
+			self.IsDirty = self._revision ~= revision
 			owner:_log("Saved", self.Key)
 		else
 			warn("[SlinProfileStore:" .. owner.Name .. "] Save failed for " .. self.Key .. ":", saveError)
@@ -129,8 +154,25 @@ function SlinProfileStore:Release(player)
 end
 
 function SlinProfileStore:SaveAll()
+	-- Copy first: players can join or leave while saves are yielding.
+	local profiles = {}
+
 	for _, profile in pairs(self._profiles) do
-		profile:Save()
+		table.insert(profiles, profile)
+	end
+
+	-- Save in parallel so shutdown fits inside the BindToClose time limit.
+	local pending = #profiles
+
+	for _, profile in ipairs(profiles) do
+		task.spawn(function()
+			profile:Save()
+			pending -= 1
+		end)
+	end
+
+	while pending > 0 do
+		task.wait()
 	end
 end
 
