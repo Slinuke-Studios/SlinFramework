@@ -66,6 +66,20 @@ function SlinProfileStore:LoadAsync(player)
 
 	if type(data) ~= "table" then
 		self:_log("No saved data for", key, "using template")
+	local data
+	local isNew = false
+
+	local loaded, loadError = pcall(function()
+		data = self._store:GetAsync(key)
+	end)
+
+	if not loaded or type(data) ~= "table" then
+		if not loaded then
+			warn("[SlinProfileStore:" .. self.Name .. "] Load failed for " .. key .. ":", loadError)
+		else
+			self:_log("No saved data for", key, "using template")
+		end
+
 		data = TableUtil.DeepCopy(self._template)
 		isNew = true
 	else
@@ -80,6 +94,7 @@ function SlinProfileStore:LoadAsync(player)
 		Player = player,
 		Data = data,
 		IsDirty = isNew,
+		IsDirty = isNew == true and true or false,
 		IsReleased = false,
 		_revision = 0,
 	}
@@ -112,12 +127,14 @@ function SlinProfileStore:LoadAsync(player)
 
 		local revision = self._revision
 		local saved, saveError = retry(function()
+		local saved, saveError = pcall(function()
 			owner._store:SetAsync(self.Key, self.Data)
 		end)
 
 		if saved then
 			-- Stay dirty if the data changed while SetAsync was yielding.
 			self.IsDirty = self._revision ~= revision
+			self.IsDirty = false
 			owner:_log("Saved", self.Key)
 		else
 			warn("[SlinProfileStore:" .. owner.Name .. "] Save failed for " .. self.Key .. ":", saveError)

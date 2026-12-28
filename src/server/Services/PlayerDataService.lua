@@ -93,6 +93,7 @@ local PRIZES = {
 }
 
 local Store = SlinProfileStore.New("SlinFramework_V3", DEFAULT_DATA, {
+local Store = SlinProfileStore.New("SlinFramework_V3_v1_3", DEFAULT_DATA, {
 	Debug = true,
 })
 
@@ -329,7 +330,7 @@ function PlayerDataService:Save(player)
 	if not profile then
 		return false, "ProfileNotLoaded"
 	end
-
+      
 	return profile:Save()
 end
 
